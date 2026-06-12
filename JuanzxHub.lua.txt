@@ -1,0 +1,865 @@
+-- ============================================================
+--  JUANZX HUB - Script Lua para Roblox
+--  Autor: Juanzx | Versão: 2.0
+--  Tema: Preto & Branco | Design Premium Minimalista
+-- ============================================================
+
+-- ╔══════════════════════════════════════════╗
+-- ║           SERVIÇOS & VARIÁVEIS           ║
+-- ╚══════════════════════════════════════════╝
+local Players          = game:GetService("Players")
+local RunService       = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local TweenService     = game:GetService("TweenService")
+local Lighting         = game:GetService("Lighting")
+
+local LocalPlayer = Players.LocalPlayer
+local Camera      = workspace.CurrentCamera
+local Mouse       = LocalPlayer:GetMouse()
+
+-- ╔══════════════════════════════════════════╗
+-- ║           CONFIGURAÇÕES SALVAS           ║
+-- ╚══════════════════════════════════════════╝
+local Config = {
+    UltraFPS    = false,
+    FOV         = 70,
+    Stretched   = false,
+    ShowFPS     = true,
+    Theme       = "Dark",
+}
+
+-- ============================================================
+--  PALETA DE CORES
+-- ============================================================
+local Colors = {
+    Background  = Color3.fromRGB(10,  10,  10),
+    Surface     = Color3.fromRGB(18,  18,  18),
+    Card        = Color3.fromRGB(24,  24,  24),
+    Border      = Color3.fromRGB(40,  40,  40),
+    AccentWhite = Color3.fromRGB(255, 255, 255),
+    AccentGray  = Color3.fromRGB(160, 160, 160),
+    TextPri     = Color3.fromRGB(240, 240, 240),
+    TextSec     = Color3.fromRGB(120, 120, 120),
+    Toggle_ON   = Color3.fromRGB(255, 255, 255),
+    Toggle_OFF  = Color3.fromRGB(50,  50,  50),
+    Dot_ON      = Color3.fromRGB(10,  10,  10),
+    Dot_OFF     = Color3.fromRGB(150, 150, 150),
+}
+
+-- ============================================================
+--  UTILITÁRIOS
+-- ============================================================
+local function Tween(obj, props, t, style, dir)
+    local info = TweenInfo.new(t or 0.25, style or Enum.EasingStyle.Quart, dir or Enum.EasingDirection.Out)
+    TweenService:Create(obj, info, props):Play()
+end
+
+local function Shadow(parent, size)
+    local sh = Instance.new("ImageLabel")
+    sh.Name            = "Shadow"
+    sh.BackgroundTransparency = 1
+    sh.Image           = "rbxassetid://6014261993"
+    sh.ImageColor3     = Color3.fromRGB(0, 0, 0)
+    sh.ImageTransparency = 0.55
+    sh.ScaleType       = Enum.ScaleType.Slice
+    sh.SliceCenter     = Rect.new(49, 49, 450, 450)
+    sh.Size            = UDim2.new(1, size or 30, 1, size or 30)
+    sh.Position        = UDim2.new(0, -(size or 15), 0, -(size or 15))
+    sh.ZIndex          = parent.ZIndex - 1
+    sh.Parent          = parent
+    return sh
+end
+
+local function Rounded(parent, radius)
+    local c = Instance.new("UICorner")
+    c.CornerRadius = UDim.new(0, radius or 12)
+    c.Parent = parent
+    return c
+end
+
+local function Padding(parent, px)
+    local p = Instance.new("UIPadding")
+    local u = UDim.new(0, px or 12)
+    p.PaddingTop, p.PaddingBottom = u, u
+    p.PaddingLeft, p.PaddingRight = u, u
+    p.Parent = parent
+    return p
+end
+
+-- ============================================================
+--  BASE DA GUI
+-- ============================================================
+-- Remove instância anterior se existir
+if LocalPlayer.PlayerGui:FindFirstChild("JuanzxHub") then
+    LocalPlayer.PlayerGui:FindFirstChild("JuanzxHub"):Destroy()
+end
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name             = "JuanzxHub"
+ScreenGui.ResetOnSpawn     = false
+ScreenGui.ZIndexBehavior   = Enum.ZIndexBehavior.Sibling
+ScreenGui.DisplayOrder     = 999
+ScreenGui.IgnoreGuiInset   = true
+ScreenGui.Parent           = LocalPlayer.PlayerGui
+
+-- ============================================================
+--  BOLINHA FLUTUANTE (FAB)
+-- ============================================================
+local FAB = Instance.new("TextButton")
+FAB.Name               = "FAB"
+FAB.Size               = UDim2.new(0, 52, 0, 52)
+FAB.Position           = UDim2.new(0, 20, 0.5, -26)
+FAB.BackgroundColor3   = Colors.AccentWhite
+FAB.Text               = ""
+FAB.ZIndex             = 10
+FAB.Parent             = ScreenGui
+Rounded(FAB, 26)
+Shadow(FAB, 24)
+
+-- Logo "J" no FAB
+local FabLabel = Instance.new("TextLabel")
+FabLabel.Size              = UDim2.new(1, 0, 1, 0)
+FabLabel.BackgroundTransparency = 1
+FabLabel.Text              = "J"
+FabLabel.Font              = Enum.Font.GothamBold
+FabLabel.TextSize          = 22
+FabLabel.TextColor3        = Colors.Background
+FabLabel.ZIndex            = 11
+FabLabel.Parent            = FAB
+
+-- Arrastar o FAB
+local fabDragging, fabDragStart, fabStartPos = false, nil, nil
+FAB.InputBegan:Connect(function(inp)
+    if inp.UserInputType == Enum.UserInputType.MouseButton1
+    or inp.UserInputType == Enum.UserInputType.Touch then
+        fabDragging  = true
+        fabDragStart = inp.Position
+        fabStartPos  = FAB.Position
+    end
+end)
+UserInputService.InputChanged:Connect(function(inp)
+    if fabDragging and (inp.UserInputType == Enum.UserInputType.MouseMovement
+    or inp.UserInputType == Enum.UserInputType.Touch) then
+        local delta = inp.Position - fabDragStart
+        FAB.Position = UDim2.new(
+            fabStartPos.X.Scale, fabStartPos.X.Offset + delta.X,
+            fabStartPos.Y.Scale, fabStartPos.Y.Offset + delta.Y
+        )
+    end
+end)
+UserInputService.InputEnded:Connect(function(inp)
+    if inp.UserInputType == Enum.UserInputType.MouseButton1
+    or inp.UserInputType == Enum.UserInputType.Touch then
+        fabDragging = false
+    end
+end)
+
+-- ============================================================
+--  JANELA PRINCIPAL
+-- ============================================================
+local WIN_W, WIN_H = 420, 520
+
+local Window = Instance.new("Frame")
+Window.Name              = "Window"
+Window.Size              = UDim2.new(0, WIN_W, 0, WIN_H)
+Window.Position          = UDim2.new(0.5, -WIN_W/2, 0.5, -WIN_H/2)
+Window.BackgroundColor3  = Colors.Background
+Window.BorderSizePixel   = 0
+Window.ZIndex            = 5
+Window.ClipsDescendants  = true
+Window.Visible           = false
+Window.Parent            = ScreenGui
+Rounded(Window, 18)
+Shadow(Window, 40)
+
+-- Borda sutil
+local WinBorder = Instance.new("UIStroke")
+WinBorder.Color       = Colors.Border
+WinBorder.Thickness   = 1
+WinBorder.Parent      = Window
+
+-- ── Header ──────────────────────────────────────────────────
+local Header = Instance.new("Frame")
+Header.Name             = "Header"
+Header.Size             = UDim2.new(1, 0, 0, 58)
+Header.BackgroundColor3 = Colors.Surface
+Header.BorderSizePixel  = 0
+Header.ZIndex           = 6
+Header.Parent           = Window
+
+local HBorder = Instance.new("Frame")
+HBorder.Size            = UDim2.new(1, 0, 0, 1)
+HBorder.Position        = UDim2.new(0, 0, 1, -1)
+HBorder.BackgroundColor3 = Colors.Border
+HBorder.BorderSizePixel = 0
+HBorder.ZIndex          = 7
+HBorder.Parent          = Header
+
+-- Título
+local Title = Instance.new("TextLabel")
+Title.Size              = UDim2.new(1, -120, 1, 0)
+Title.Position          = UDim2.new(0, 18, 0, 0)
+Title.BackgroundTransparency = 1
+Title.Text              = "Juanzx Hub"
+Title.Font              = Enum.Font.GothamBold
+Title.TextSize          = 18
+Title.TextColor3        = Colors.TextPri
+Title.TextXAlignment    = Enum.TextXAlignment.Left
+Title.ZIndex            = 7
+Title.Parent            = Header
+
+-- Badge versão
+local Badge = Instance.new("TextLabel")
+Badge.Size              = UDim2.new(0, 36, 0, 20)
+Badge.Position          = UDim2.new(0, 150, 0.5, -10)
+Badge.BackgroundColor3  = Colors.Border
+Badge.Text              = "v2.0"
+Badge.Font              = Enum.Font.GothamBold
+Badge.TextSize          = 10
+Badge.TextColor3        = Colors.TextSec
+Badge.ZIndex            = 8
+Badge.Parent            = Header
+Rounded(Badge, 6)
+
+-- FPS Counter no header
+local FPSLabel = Instance.new("TextLabel")
+FPSLabel.Name           = "FPSLabel"
+FPSLabel.Size           = UDim2.new(0, 60, 1, 0)
+FPSLabel.Position       = UDim2.new(1, -130, 0, 0)
+FPSLabel.BackgroundTransparency = 1
+FPSLabel.Text           = "-- FPS"
+FPSLabel.Font           = Enum.Font.GothamBold
+FPSLabel.TextSize       = 13
+FPSLabel.TextColor3     = Colors.AccentGray
+FPSLabel.ZIndex         = 7
+FPSLabel.Parent         = Header
+
+-- Botão Fechar
+local CloseBtn = Instance.new("TextButton")
+CloseBtn.Size           = UDim2.new(0, 32, 0, 32)
+CloseBtn.Position       = UDim2.new(1, -46, 0.5, -16)
+CloseBtn.BackgroundColor3 = Colors.Card
+CloseBtn.Text           = "✕"
+CloseBtn.Font           = Enum.Font.GothamBold
+CloseBtn.TextSize       = 13
+CloseBtn.TextColor3     = Colors.TextSec
+CloseBtn.ZIndex         = 8
+CloseBtn.Parent         = Header
+Rounded(CloseBtn, 8)
+
+CloseBtn.MouseEnter:Connect(function()
+    Tween(CloseBtn, {BackgroundColor3 = Color3.fromRGB(60,60,60)}, 0.15)
+end)
+CloseBtn.MouseLeave:Connect(function()
+    Tween(CloseBtn, {BackgroundColor3 = Colors.Card}, 0.15)
+end)
+
+-- ── Arrastar Janela ──────────────────────────────────────────
+local winDragging, winDragStart, winStartPos = false, nil, nil
+Header.InputBegan:Connect(function(inp)
+    if inp.UserInputType == Enum.UserInputType.MouseButton1
+    or inp.UserInputType == Enum.UserInputType.Touch then
+        winDragging  = true
+        winDragStart = inp.Position
+        winStartPos  = Window.Position
+    end
+end)
+UserInputService.InputChanged:Connect(function(inp)
+    if winDragging and (inp.UserInputType == Enum.UserInputType.MouseMovement
+    or inp.UserInputType == Enum.UserInputType.Touch) then
+        local d = inp.Position - winDragStart
+        Window.Position = UDim2.new(
+            winStartPos.X.Scale, winStartPos.X.Offset + d.X,
+            winStartPos.Y.Scale, winStartPos.Y.Offset + d.Y
+        )
+    end
+end)
+UserInputService.InputEnded:Connect(function(inp)
+    if inp.UserInputType == Enum.UserInputType.MouseButton1
+    or inp.UserInputType == Enum.UserInputType.Touch then
+        winDragging = false
+    end
+end)
+
+-- ── Barra de Abas ────────────────────────────────────────────
+local TabBar = Instance.new("Frame")
+TabBar.Name             = "TabBar"
+TabBar.Size             = UDim2.new(1, 0, 0, 44)
+TabBar.Position         = UDim2.new(0, 0, 0, 58)
+TabBar.BackgroundColor3 = Colors.Surface
+TabBar.BorderSizePixel  = 0
+TabBar.ZIndex           = 6
+TabBar.Parent           = Window
+
+local TabBorder = Instance.new("Frame")
+TabBorder.Size          = UDim2.new(1, 0, 0, 1)
+TabBorder.Position      = UDim2.new(0, 0, 1, -1)
+TabBorder.BackgroundColor3 = Colors.Border
+TabBorder.BorderSizePixel = 0
+TabBorder.ZIndex        = 7
+TabBorder.Parent        = TabBar
+
+local TabList = Instance.new("UIListLayout")
+TabList.FillDirection   = Enum.FillDirection.Horizontal
+TabList.HorizontalAlignment = Enum.HorizontalAlignment.Center
+TabList.VerticalAlignment   = Enum.VerticalAlignment.Center
+TabList.Padding         = UDim.new(0, 4)
+TabList.Parent          = TabBar
+
+-- ── Área de Conteúdo ────────────────────────────────────────
+local Content = Instance.new("ScrollingFrame")
+Content.Name            = "Content"
+Content.Size            = UDim2.new(1, 0, 1, -102)
+Content.Position        = UDim2.new(0, 0, 0, 102)
+Content.BackgroundTransparency = 1
+Content.BorderSizePixel = 0
+Content.ScrollBarThickness = 3
+Content.ScrollBarImageColor3 = Colors.Border
+Content.CanvasSize      = UDim2.new(0, 0, 0, 0)
+Content.AutomaticCanvasSize = Enum.AutomaticSize.Y
+Content.ZIndex          = 6
+Content.Parent          = Window
+
+local ContentLayout = Instance.new("UIListLayout")
+ContentLayout.Padding   = UDim.new(0, 10)
+ContentLayout.SortOrder = Enum.SortOrder.LayoutOrder
+ContentLayout.Parent    = Content
+Padding(Content, 14)
+
+-- ============================================================
+--  SISTEMA DE ABAS
+-- ============================================================
+local Tabs      = {}
+local TabFrames = {}
+local ActiveTab = nil
+
+local function CreateTab(name, icon)
+    local btn = Instance.new("TextButton")
+    btn.Size              = UDim2.new(0, 90, 0, 34)
+    btn.BackgroundColor3  = Colors.Surface
+    btn.Text              = (icon or "") .. " " .. name
+    btn.Font              = Enum.Font.GothamBold
+    btn.TextSize          = 12
+    btn.TextColor3        = Colors.TextSec
+    btn.ZIndex            = 8
+    btn.Parent            = TabBar
+    Rounded(btn, 8)
+
+    local frame = Instance.new("Frame")
+    frame.Name            = name
+    frame.Size            = UDim2.new(1, 0, 0, 0)
+    frame.BackgroundTransparency = 1
+    frame.Visible         = false
+    frame.AutomaticSize   = Enum.AutomaticSize.Y
+    frame.ZIndex          = 7
+    frame.Parent          = Content
+
+    local fl = Instance.new("UIListLayout")
+    fl.Padding   = UDim.new(0, 10)
+    fl.SortOrder = Enum.SortOrder.LayoutOrder
+    fl.Parent    = frame
+
+    Tabs[name]      = btn
+    TabFrames[name] = frame
+
+    btn.MouseButton1Click:Connect(function()
+        if ActiveTab == name then return end
+        -- Desativa aba anterior
+        if ActiveTab then
+            Tween(Tabs[ActiveTab], {BackgroundColor3 = Colors.Surface, TextColor3 = Colors.TextSec}, 0.2)
+            TabFrames[ActiveTab].Visible = false
+        end
+        ActiveTab = name
+        Tween(btn, {BackgroundColor3 = Colors.AccentWhite, TextColor3 = Colors.Background}, 0.2)
+        frame.Visible = true
+    end)
+
+    return frame
+end
+
+-- ============================================================
+--  COMPONENTES REUTILIZÁVEIS
+-- ============================================================
+
+-- Card container
+local function Card(parent, order)
+    local c = Instance.new("Frame")
+    c.Size              = UDim2.new(1, 0, 0, 0)
+    c.AutomaticSize     = Enum.AutomaticSize.Y
+    c.BackgroundColor3  = Colors.Card
+    c.BorderSizePixel   = 0
+    c.LayoutOrder       = order or 0
+    c.ZIndex            = 8
+    c.Parent            = parent
+    Rounded(c, 12)
+    Padding(c, 14)
+    local st = Instance.new("UIStroke")
+    st.Color     = Colors.Border
+    st.Thickness = 1
+    st.Parent    = c
+    local fl = Instance.new("UIListLayout")
+    fl.Padding   = UDim.new(0, 10)
+    fl.SortOrder = Enum.SortOrder.LayoutOrder
+    fl.Parent    = c
+    return c
+end
+
+-- Linha de título dentro do card
+local function CardTitle(parent, text, order)
+    local lbl = Instance.new("TextLabel")
+    lbl.Size              = UDim2.new(1, 0, 0, 18)
+    lbl.BackgroundTransparency = 1
+    lbl.Text              = text
+    lbl.Font              = Enum.Font.GothamBold
+    lbl.TextSize          = 11
+    lbl.TextColor3        = Colors.TextSec
+    lbl.TextXAlignment    = Enum.TextXAlignment.Left
+    lbl.LayoutOrder       = order or 0
+    lbl.ZIndex            = 9
+    lbl.Parent            = parent
+    return lbl
+end
+
+-- Toggle Switch ON/OFF
+local function Toggle(parent, label, default, callback, order)
+    local row = Instance.new("Frame")
+    row.Size              = UDim2.new(1, 0, 0, 36)
+    row.BackgroundTransparency = 1
+    row.LayoutOrder       = order or 0
+    row.ZIndex            = 9
+    row.Parent            = parent
+
+    local lbl = Instance.new("TextLabel")
+    lbl.Size              = UDim2.new(1, -60, 1, 0)
+    lbl.BackgroundTransparency = 1
+    lbl.Text              = label
+    lbl.Font              = Enum.Font.Gotham
+    lbl.TextSize          = 14
+    lbl.TextColor3        = Colors.TextPri
+    lbl.TextXAlignment    = Enum.TextXAlignment.Left
+    lbl.ZIndex            = 10
+    lbl.Parent            = row
+
+    local track = Instance.new("TextButton")
+    track.Size            = UDim2.new(0, 48, 0, 26)
+    track.Position        = UDim2.new(1, -48, 0.5, -13)
+    track.BackgroundColor3 = default and Colors.Toggle_ON or Colors.Toggle_OFF
+    track.Text            = ""
+    track.ZIndex          = 10
+    track.Parent          = row
+    Rounded(track, 13)
+
+    local dot = Instance.new("Frame")
+    dot.Size              = UDim2.new(0, 20, 0, 20)
+    dot.Position          = default and UDim2.new(1,-23,0.5,-10) or UDim2.new(0,3,0.5,-10)
+    dot.BackgroundColor3  = default and Colors.Dot_ON or Colors.Dot_OFF
+    dot.ZIndex            = 11
+    dot.Parent            = track
+    Rounded(dot, 10)
+
+    local state = default or false
+    track.MouseButton1Click:Connect(function()
+        state = not state
+        Tween(track, {BackgroundColor3 = state and Colors.Toggle_ON or Colors.Toggle_OFF}, 0.2)
+        Tween(dot,   {BackgroundColor3 = state and Colors.Dot_ON   or Colors.Dot_OFF},   0.2)
+        Tween(dot,   {Position = state and UDim2.new(1,-23,0.5,-10) or UDim2.new(0,3,0.5,-10)}, 0.2)
+        if callback then callback(state) end
+    end)
+    return row, track, dot, function() return state end
+end
+
+-- Slider
+local function Slider(parent, label, min, max, default, callback, order)
+    local container = Instance.new("Frame")
+    container.Size              = UDim2.new(1, 0, 0, 56)
+    container.BackgroundTransparency = 1
+    container.LayoutOrder       = order or 0
+    container.ZIndex            = 9
+    container.Parent            = parent
+
+    local topRow = Instance.new("Frame")
+    topRow.Size                 = UDim2.new(1, 0, 0, 20)
+    topRow.BackgroundTransparency = 1
+    topRow.ZIndex               = 10
+    topRow.Parent               = container
+
+    local lbl = Instance.new("TextLabel")
+    lbl.Size                    = UDim2.new(0.7, 0, 1, 0)
+    lbl.BackgroundTransparency  = 1
+    lbl.Text                    = label
+    lbl.Font                    = Enum.Font.Gotham
+    lbl.TextSize                = 14
+    lbl.TextColor3              = Colors.TextPri
+    lbl.TextXAlignment          = Enum.TextXAlignment.Left
+    lbl.ZIndex                  = 10
+    lbl.Parent                  = topRow
+
+    local valLbl = Instance.new("TextLabel")
+    valLbl.Size                 = UDim2.new(0.3, 0, 1, 0)
+    valLbl.Position             = UDim2.new(0.7, 0, 0, 0)
+    valLbl.BackgroundTransparency = 1
+    valLbl.Text                 = tostring(default)
+    valLbl.Font                 = Enum.Font.GothamBold
+    valLbl.TextSize             = 13
+    valLbl.TextColor3           = Colors.AccentWhite
+    valLbl.TextXAlignment       = Enum.TextXAlignment.Right
+    valLbl.ZIndex               = 10
+    valLbl.Parent               = topRow
+
+    -- Track do slider
+    local track = Instance.new("Frame")
+    track.Size                  = UDim2.new(1, 0, 0, 6)
+    track.Position              = UDim2.new(0, 0, 0, 32)
+    track.BackgroundColor3      = Colors.Border
+    track.BorderSizePixel       = 0
+    track.ZIndex                = 10
+    track.Parent                = container
+    Rounded(track, 3)
+
+    local fill = Instance.new("Frame")
+    fill.Size                   = UDim2.new((default - min)/(max - min), 0, 1, 0)
+    fill.BackgroundColor3       = Colors.AccentWhite
+    fill.BorderSizePixel        = 0
+    fill.ZIndex                 = 11
+    fill.Parent                 = track
+    Rounded(fill, 3)
+
+    local thumb = Instance.new("Frame")
+    thumb.Size                  = UDim2.new(0, 16, 0, 16)
+    thumb.Position              = UDim2.new((default - min)/(max - min), -8, 0.5, -8)
+    thumb.BackgroundColor3      = Colors.AccentWhite
+    thumb.BorderSizePixel       = 0
+    thumb.ZIndex                = 12
+    thumb.Parent                = track
+    Rounded(thumb, 8)
+
+    -- Interação com o slider
+    local sliding = false
+    local function updateSlider(inputPos)
+        local trackPos   = track.AbsolutePosition
+        local trackWidth = track.AbsoluteSize.X
+        local rel = math.clamp((inputPos.X - trackPos.X) / trackWidth, 0, 1)
+        local value = math.floor(min + rel * (max - min))
+        fill.Size       = UDim2.new(rel, 0, 1, 0)
+        thumb.Position  = UDim2.new(rel, -8, 0.5, -8)
+        valLbl.Text     = tostring(value)
+        if callback then callback(value) end
+    end
+
+    thumb.InputBegan:Connect(function(inp)
+        if inp.UserInputType == Enum.UserInputType.MouseButton1
+        or inp.UserInputType == Enum.UserInputType.Touch then
+            sliding = true
+        end
+    end)
+    track.InputBegan:Connect(function(inp)
+        if inp.UserInputType == Enum.UserInputType.MouseButton1
+        or inp.UserInputType == Enum.UserInputType.Touch then
+            sliding = true
+            updateSlider(inp.Position)
+        end
+    end)
+    UserInputService.InputChanged:Connect(function(inp)
+        if sliding and (inp.UserInputType == Enum.UserInputType.MouseMovement
+        or inp.UserInputType == Enum.UserInputType.Touch) then
+            updateSlider(inp.Position)
+        end
+    end)
+    UserInputService.InputEnded:Connect(function(inp)
+        if inp.UserInputType == Enum.UserInputType.MouseButton1
+        or inp.UserInputType == Enum.UserInputType.Touch then
+            sliding = false
+        end
+    end)
+    return container
+end
+
+-- Separador
+local function Separator(parent, order)
+    local s = Instance.new("Frame")
+    s.Size              = UDim2.new(1, 0, 0, 1)
+    s.BackgroundColor3  = Colors.Border
+    s.BorderSizePixel   = 0
+    s.LayoutOrder       = order or 0
+    s.ZIndex            = 9
+    s.Parent            = parent
+    return s
+end
+
+-- ============================================================
+--  CONTEÚDO DAS ABAS
+-- ============================================================
+
+-- ── ABA: PERFORMANCE ─────────────────────────────────────────
+local perfTab = CreateTab("Perf", "⚡")
+
+-- Card FPS
+local fpsCard = Card(perfTab, 1)
+CardTitle(fpsCard, "CONTADOR DE FPS", 1)
+local fpsRow = Instance.new("Frame")
+fpsRow.Size               = UDim2.new(1, 0, 0, 48)
+fpsRow.BackgroundColor3   = Colors.Surface
+fpsRow.LayoutOrder        = 2
+fpsRow.ZIndex             = 10
+fpsRow.Parent             = fpsCard
+Rounded(fpsRow, 10)
+local fpsNumber = Instance.new("TextLabel")
+fpsNumber.Size            = UDim2.new(0.5, 0, 1, 0)
+fpsNumber.BackgroundTransparency = 1
+fpsNumber.Text            = "--"
+fpsNumber.Font            = Enum.Font.GothamBold
+fpsNumber.TextSize        = 28
+fpsNumber.TextColor3      = Colors.AccentWhite
+fpsNumber.TextXAlignment  = Enum.TextXAlignment.Center
+fpsNumber.ZIndex          = 11
+fpsNumber.Parent          = fpsRow
+local fpsTag = Instance.new("TextLabel")
+fpsTag.Size               = UDim2.new(0.5, 0, 1, 0)
+fpsTag.Position           = UDim2.new(0.5, 0, 0, 0)
+fpsTag.BackgroundTransparency = 1
+fpsTag.Text               = "FPS"
+fpsTag.Font               = Enum.Font.Gotham
+fpsTag.TextSize           = 13
+fpsTag.TextColor3         = Colors.TextSec
+fpsTag.TextXAlignment     = Enum.TextXAlignment.Center
+fpsTag.ZIndex             = 11
+fpsTag.Parent             = fpsRow
+
+-- Card Ultra FPS
+local ultraCard = Card(perfTab, 2)
+CardTitle(ultraCard, "OTIMIZAÇÃO", 1)
+Toggle(ultraCard, "Modo Ultra FPS", Config.UltraFPS, function(val)
+    Config.UltraFPS = val
+    if val then
+        -- Reduz qualidade gráfica ao máximo
+        settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
+        Lighting.GlobalShadows   = false
+        Lighting.FogEnd          = 10000
+        workspace.StreamingEnabled = (workspace.StreamingEnabled) -- não muda
+        -- Desativa partículas
+        for _, v in ipairs(workspace:GetDescendants()) do
+            if v:IsA("ParticleEmitter") or v:IsA("Trail") or v:IsA("Smoke")
+            or v:IsA("Fire") or v:IsA("Sparkles") then
+                v.Enabled = false
+            end
+        end
+    else
+        settings().Rendering.QualityLevel = Enum.QualityLevel.Automatic
+        Lighting.GlobalShadows   = true
+        for _, v in ipairs(workspace:GetDescendants()) do
+            if v:IsA("ParticleEmitter") or v:IsA("Trail") or v:IsA("Smoke")
+            or v:IsA("Fire") or v:IsA("Sparkles") then
+                v.Enabled = true
+            end
+        end
+    end
+end, 2)
+
+-- ── ABA: CÂMERA ───────────────────────────────────────────────
+local camTab = CreateTab("Câmera", "📷")
+
+local camCard = Card(camTab, 1)
+CardTitle(camCard, "CAMPO DE VISÃO", 1)
+Slider(camCard, "FOV", 40, 120, Config.FOV, function(val)
+    Config.FOV    = val
+    Camera.FieldOfView = val
+end, 2)
+
+Separator(camCard, 3)
+
+Toggle(camCard, "Tela Esticada (Stretched)", Config.Stretched, function(val)
+    Config.Stretched = val
+    if val then
+        Camera.FieldOfView = math.clamp(Config.FOV * 1.35, 40, 120)
+    else
+        Camera.FieldOfView = Config.FOV
+    end
+end, 4)
+
+-- ── ABA: VISUAL ───────────────────────────────────────────────
+local visTab = CreateTab("Visual", "🎨")
+
+local visCard = Card(visTab, 1)
+CardTitle(visCard, "ILUMINAÇÃO", 1)
+Toggle(visCard, "Sombras Globais", true, function(val)
+    Lighting.GlobalShadows = val
+end, 2)
+Toggle(visCard, "Sem Neblina", false, function(val)
+    Lighting.FogEnd = val and 100000 or 1000
+end, 3)
+
+local visCard2 = Card(visTab, 2)
+CardTitle(visCard2, "INTERFACE", 1)
+Toggle(visCard2, "Mostrar FPS no Header", Config.ShowFPS, function(val)
+    Config.ShowFPS = val
+    FPSLabel.Visible = val
+end, 2)
+
+-- ── ABA: INFO ─────────────────────────────────────────────────
+local infoTab = CreateTab("Info", "ℹ")
+
+local infoCard = Card(infoTab, 1)
+CardTitle(infoCard, "JUANZX HUB", 1)
+
+local infoLines = {
+    {"Versão",   "2.0 Premium"},
+    {"Tema",     "Preto & Branco"},
+    {"Suporte",  "PC & Mobile"},
+    {"Build",    "2025"},
+}
+for i, line in ipairs(infoLines) do
+    local row = Instance.new("Frame")
+    row.Size              = UDim2.new(1, 0, 0, 28)
+    row.BackgroundTransparency = 1
+    row.LayoutOrder       = i + 1
+    row.ZIndex            = 9
+    row.Parent            = infoCard
+
+    local k = Instance.new("TextLabel")
+    k.Size                = UDim2.new(0.5, 0, 1, 0)
+    k.BackgroundTransparency = 1
+    k.Text                = line[1]
+    k.Font                = Enum.Font.Gotham
+    k.TextSize            = 13
+    k.TextColor3          = Colors.TextSec
+    k.TextXAlignment      = Enum.TextXAlignment.Left
+    k.ZIndex              = 10
+    k.Parent              = row
+
+    local v = Instance.new("TextLabel")
+    v.Size                = UDim2.new(0.5, 0, 1, 0)
+    v.Position            = UDim2.new(0.5, 0, 0, 0)
+    v.BackgroundTransparency = 1
+    v.Text                = line[2]
+    v.Font                = Enum.Font.GothamBold
+    v.TextSize            = 13
+    v.TextColor3          = Colors.TextPri
+    v.TextXAlignment      = Enum.TextXAlignment.Right
+    v.ZIndex              = 10
+    v.Parent              = row
+
+    if i < #infoLines then Separator(infoCard, i + 100) end
+end
+
+-- ============================================================
+--  ATIVAR ABA PADRÃO
+-- ============================================================
+Tabs["Perf"]:GetPropertyChangedSignal("Parent"):Wait()
+task.defer(function()
+    Tabs["Perf"].MouseButton1Click:Fire()
+end)
+-- Ativa manualmente a primeira aba
+do
+    ActiveTab = "Perf"
+    Tween(Tabs["Perf"], {BackgroundColor3 = Colors.AccentWhite, TextColor3 = Colors.Background}, 0.01)
+    TabFrames["Perf"].Visible = true
+end
+
+-- ============================================================
+--  CONTAGEM DE FPS EM TEMPO REAL
+-- ============================================================
+local fpsHistory = {}
+local fpsUpdateTimer = 0
+RunService.RenderStepped:Connect(function(dt)
+    table.insert(fpsHistory, 1/dt)
+    if #fpsHistory > 30 then table.remove(fpsHistory, 1) end
+    fpsUpdateTimer = fpsUpdateTimer + dt
+    if fpsUpdateTimer >= 0.25 then
+        fpsUpdateTimer = 0
+        local sum = 0
+        for _, v in ipairs(fpsHistory) do sum = sum + v end
+        local avg = math.floor(sum / #fpsHistory)
+        local display = tostring(avg)
+        fpsNumber.Text = display
+        FPSLabel.Text  = display .. " FPS"
+        -- Cor dinâmica baseada no FPS
+        local col = avg >= 55 and Color3.fromRGB(180,255,180)
+                 or avg >= 30 and Color3.fromRGB(255,220,100)
+                 or Color3.fromRGB(255,100,100)
+        fpsNumber.TextColor3 = col
+        FPSLabel.TextColor3  = col
+    end
+end)
+
+-- ============================================================
+--  ABRIR / FECHAR JANELA
+-- ============================================================
+local isOpen = false
+local function openWindow()
+    isOpen = true
+    Window.Visible = true
+    Window.Size    = UDim2.new(0, WIN_W * 0.85, 0, WIN_H * 0.85)
+    Window.BackgroundTransparency = 1
+    Tween(Window, {
+        Size = UDim2.new(0, WIN_W, 0, WIN_H),
+        BackgroundTransparency = 0
+    }, 0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+    -- Pulsa FAB
+    Tween(FAB, {BackgroundColor3 = Colors.Border}, 0.15)
+    task.delay(0.15, function()
+        Tween(FAB, {BackgroundColor3 = Colors.AccentWhite}, 0.15)
+    end)
+end
+
+local function closeWindow()
+    isOpen = false
+    Tween(Window, {
+        Size = UDim2.new(0, WIN_W * 0.9, 0, WIN_H * 0.9),
+        BackgroundTransparency = 1
+    }, 0.2, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
+    task.delay(0.22, function()
+        Window.Visible = false
+    end)
+end
+
+FAB.MouseButton1Click:Connect(function()
+    if not fabDragging then
+        if isOpen then closeWindow() else openWindow() end
+    end
+end)
+CloseBtn.MouseButton1Click:Connect(closeWindow)
+
+-- Abre automaticamente ao carregar
+task.delay(0.5, openWindow)
+
+-- ============================================================
+--  MENSAGEM DE CARREGAMENTO
+-- ============================================================
+local loaded = Instance.new("ScreenGui")
+loaded.Name           = "JuanzxLoad"
+loaded.ResetOnSpawn   = false
+loaded.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+loaded.DisplayOrder   = 1000
+loaded.Parent         = LocalPlayer.PlayerGui
+
+local loadFrame = Instance.new("Frame")
+loadFrame.Size              = UDim2.new(0, 260, 0, 60)
+loadFrame.Position          = UDim2.new(0.5, -130, 0, 20)
+loadFrame.BackgroundColor3  = Colors.Surface
+loadFrame.BorderSizePixel   = 0
+loadFrame.ZIndex            = 10
+loadFrame.Parent            = loaded
+Rounded(loadFrame, 14)
+Shadow(loadFrame, 20)
+local lStroke = Instance.new("UIStroke")
+lStroke.Color   = Colors.Border
+lStroke.Thickness = 1
+lStroke.Parent  = loadFrame
+
+local loadText = Instance.new("TextLabel")
+loadText.Size               = UDim2.new(1, 0, 1, 0)
+loadText.BackgroundTransparency = 1
+loadText.Text               = "✦  Juanzx Hub carregado!"
+loadText.Font               = Enum.Font.GothamBold
+loadText.TextSize           = 14
+loadText.TextColor3         = Colors.AccentWhite
+loadText.ZIndex             = 11
+loadText.Parent             = loadFrame
+
+task.delay(2.5, function()
+    Tween(loadFrame, {BackgroundTransparency = 1}, 0.4)
+    Tween(loadText,  {TextTransparency = 1},      0.4)
+    task.delay(0.5, function() loaded:Destroy() end)
+end)
+
+print("✦ Juanzx Hub v2.0 carregado com sucesso!")
